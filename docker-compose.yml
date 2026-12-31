@@ -1,0 +1,47 @@
+services:
+  # Base de données MySQL unique hébergeant 1 schéma isolé par microservice
+  mysql:
+    image: mysql:8.4
+    container_name: autoecole-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Message Broker RabbitMQ avec interface de management (http://localhost:15672 - guest/guest)
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: autoecole-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Serveur SMTP local Mailpit pour visualiser les emails envoyés (UI: http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: autoecole-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Interface Web
+
+volumes:
+  mysql_data:
